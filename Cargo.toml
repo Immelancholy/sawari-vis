@@ -1,0 +1,32 @@
+[package]
+name = "sawari"
+version = "1.0.0"
+edition = "2021"
+description = "Sawari (サワリ) — a high-performance, ultra-customizable terminal audio visualizer"
+license = "MIT"
+repository = "https://example.invalid/sawari"
+rust-version = "1.80"
+
+[[bin]]
+name = "sawari"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4.6", features = ["derive", "wrap_help"] }
+crossterm = "0.29"
+dirs = "7"
+libc = "0.2"
+libpulse-binding = "2.30"
+notify = "9"
+rustfft = "6.4"
+serde = { version = "1", features = ["derive"] }
+signal-hook = "0.4"
+toml = "1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = true
