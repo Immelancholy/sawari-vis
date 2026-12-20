@@ -20,6 +20,19 @@ PipeWire monitor sources, or reads raw PCM from a FIFO / stdin.
 - **Flicker-free diff renderer** with double buffering and synchronized output (`?2026`),
   alternate screen, resize handling, and guaranteed terminal restoration (including panics / signals)
 
+---
+
+## Screenshots
+
+<p align="center">
+  <img src="s1.png" width="48%" alt="Screenshot 1">
+  <img src="s2.png" width="48%" alt="Screenshot 2">
+</p>
+<p align="center">
+  <img src="s3.png" width="48%" alt="Screenshot 3">
+  <img src="s4.png" width="48%" alt="Screenshot 4">
+</p>
+
 ## Build & Install
 
 ```sh
