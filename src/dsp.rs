@@ -254,10 +254,7 @@ impl SpectrumAnalyzer {
         // gives a full-scale sine an amplitude of ~1.0 in its band.
         const HANN_ENBW: f32 = 1.5;
         for (i, &(lo, hi)) in self.band_ranges.iter().enumerate() {
-            let mut sum = 0.0f32;
-            for k in lo..=hi {
-                sum += self.bin_power[k];
-            }
+            let sum: f32 = self.bin_power[lo..=hi].iter().sum();
             let amp = (sum / HANN_ENBW).max(0.0).sqrt();
             self.raw[i] = amp;
         }

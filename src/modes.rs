@@ -114,6 +114,7 @@ impl ScreenBuffer {
     }
 
     /// Draw `text` clipped to `max_chars` characters (all rendered glyphs are width 1).
+    #[allow(clippy::too_many_arguments)]
     pub fn put_str_bg(
         &mut self,
         x: i32,
@@ -365,7 +366,7 @@ pub fn draw_mirror(
     let lanes = symmetric_lanes(n_bars);
 
     // Rows above and below the horizontal center boundary.
-    let top_rows = (height + 1) / 2;
+    let top_rows = height.div_ceil(2);
     let bottom_rows = height - top_rows;
 
     // Faint glowing horizon line through the middle (bars overwrite it where they stand).
@@ -620,7 +621,7 @@ pub fn draw_waterfall(
         for col in 0..w {
             let mut mask = 0u8;
             let mut max_amp = 0.0f32;
-            for ly in 0..4 {
+            for (ly, bits) in BRAILLE_BITS.iter().enumerate() {
                 let y = row * 4 + ly;
                 let age = dots_h - 1 - y; // 0 = newest dot row (bottom)
                 if age >= hist_len {
@@ -633,7 +634,7 @@ pub fn draw_waterfall(
                 }
                 let a0 = slice[x0];
                 if a0 > threshold {
-                    mask |= BRAILLE_BITS[ly][0];
+                    mask |= bits[0];
                     if a0 > max_amp {
                         max_amp = a0;
                     }
@@ -641,7 +642,7 @@ pub fn draw_waterfall(
                 if x0 + 1 < slice.len() {
                     let a1 = slice[x0 + 1];
                     if a1 > threshold {
-                        mask |= BRAILLE_BITS[ly][1];
+                        mask |= bits[1];
                         if a1 > max_amp {
                             max_amp = a1;
                         }

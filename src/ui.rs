@@ -186,10 +186,7 @@ fn detect_truecolor() -> bool {
         }
     }
     let term = std::env::var("TERM").unwrap_or_default().to_ascii_lowercase();
-    if term == "dumb" || term == "linux" || term == "screen" || term.starts_with("vt") {
-        return false;
-    }
-    true
+    !(term == "dumb" || term == "linux" || term == "screen" || term.starts_with("vt"))
 }
 
 // ---------------------------------------------------------------------------

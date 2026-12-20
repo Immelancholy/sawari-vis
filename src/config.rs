@@ -236,7 +236,7 @@ pub struct CustomTheme {
     pub mode: Option<GradientMode>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Config {
     pub general: GeneralConfig,
@@ -245,19 +245,6 @@ pub struct Config {
     pub visual: VisualConfig,
     pub gradient: GradientConfig,
     pub themes: HashMap<String, CustomTheme>,
-}
-
-impl Default for Config {
-    fn default() -> Self {
-        Self {
-            general: GeneralConfig::default(),
-            audio: AudioConfig::default(),
-            dsp: DspConfig::default(),
-            visual: VisualConfig::default(),
-            gradient: GradientConfig::default(),
-            themes: HashMap::new(),
-        }
-    }
 }
 
 impl Config {
