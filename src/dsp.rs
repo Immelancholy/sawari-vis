@@ -174,8 +174,11 @@ impl SpectrumAnalyzer {
         self.band_ranges.reserve(band_count);
 
         let max_bin = self.fft_size / 2;
-        let min_f = cfg.min_freq.max(1.0);
-        let max_f = cfg.max_freq.max(min_f * 2.0);
+        // Bands above Nyquist would all collapse onto the last bin and render as a
+        // flat run of identical bars, so cap the range at half the sample rate.
+        let nyquist = self.sample_rate / 2.0;
+        let min_f = cfg.min_freq.max(1.0).min(nyquist / 2.0);
+        let max_f = cfg.max_freq.min(nyquist).max(min_f * 2.0);
         let ratio = max_f / min_f;
         for i in 0..band_count {
             let f0 = min_f * ratio.powf(i as f32 / band_count as f32);
@@ -407,6 +410,22 @@ mod tests {
         assert!((g - 1.0).abs() < 0.03, "A-weight at 1 kHz = {g}");
         assert!(a_weight_amplitude(30.0) < 0.05);
         assert!(a_weight_amplitude(3000.0) > 1.0);
+    }
+
+    #[test]
+    fn bands_stay_below_nyquist() {
+        // 16 kHz capture with the default 20 kHz max_freq: every band must still map to
+        // distinct bins instead of piling up on the Nyquist bin.
+        let cfg = DspConfig::default();
+        let mut analyzer = SpectrumAnalyzer::new(16_000, 4096, false);
+        analyzer.update_band_layout(64, &cfg);
+        let max_bin = 4096 / 2;
+        let at_nyquist = analyzer
+            .band_ranges
+            .iter()
+            .filter(|&&(lo, _)| lo == max_bin)
+            .count();
+        assert!(at_nyquist <= 1, "{at_nyquist} bands collapsed onto the Nyquist bin");
     }
 
     #[test]

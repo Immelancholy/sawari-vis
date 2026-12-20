@@ -507,21 +507,34 @@ pub struct ConfigWatcher {
 impl ConfigWatcher {
     pub fn new(path: &Path) -> Result<Self> {
         let (tx, rx) = std::sync::mpsc::channel::<()>();
-        let file_name = path.file_name().map(|n| n.to_os_string());
-        let parent = path
-            .parent()
-            .filter(|p| !p.as_os_str().is_empty())
-            .map(Path::to_path_buf)
-            .unwrap_or_else(|| PathBuf::from("."));
+        let parent_of = |p: &Path| {
+            p.parent()
+                .filter(|p| !p.as_os_str().is_empty())
+                .map(Path::to_path_buf)
+                .unwrap_or_else(|| PathBuf::from("."))
+        };
+        let parent = parent_of(path);
+
+        // If the config file is a symlink (e.g. managed by GNU Stow), edits land on the
+        // target file, so its directory has to be watched as well.
+        let target = fs::canonicalize(path)
+            .ok()
+            .filter(|t| fs::canonicalize(&parent).map(|p| parent_of(t) != p).unwrap_or(true));
+
+        let mut file_names: Vec<std::ffi::OsString> =
+            path.file_name().map(|n| n.to_os_string()).into_iter().collect();
+        if let Some(name) = target.as_ref().and_then(|t| t.file_name()) {
+            file_names.push(name.to_os_string());
+        }
 
         let mut watcher = notify::recommended_watcher(move |res: notify::Result<notify::Event>| {
             if let Ok(event) = res {
                 // Only react to events that actually name our config file; unrelated
                 // activity in the same directory (and empty-path notifications) is ignored.
-                let relevant = event
-                    .paths
-                    .iter()
-                    .any(|p| p.file_name().map(|n| n.to_os_string()) == file_name);
+                let relevant = event.paths.iter().any(|p| {
+                    p.file_name()
+                        .is_some_and(|n| file_names.iter().any(|f| f.as_os_str() == n))
+                });
                 if relevant {
                     // Debounce: editors often emit several events for a single save.
                     let _ = tx.send(());
@@ -532,6 +545,11 @@ impl ConfigWatcher {
         watcher
             .watch(&parent, RecursiveMode::NonRecursive)
             .with_context(|| format!("watching config directory {}", parent.display()))?;
+        if let Some(target) = &target {
+            let target_dir = parent_of(target);
+            // Best effort: hot reload through the symlink's own directory still works.
+            let _ = watcher.watch(&target_dir, RecursiveMode::NonRecursive);
+        }
 
         Ok(Self {
             _watcher: watcher,
@@ -573,6 +591,30 @@ mod tests {
         assert_eq!(parsed.dsp.fft_size, d.dsp.fft_size);
         assert_eq!(parsed.visual.bar_width, d.visual.bar_width);
         assert_eq!(parsed.gradient.mode, d.gradient.mode);
+    }
+
+    #[test]
+    fn watcher_follows_symlinked_config() {
+        let root = std::env::temp_dir().join(format!("sawari-watch-{}", std::process::id()));
+        let real_dir = root.join("dotfiles");
+        let link_dir = root.join("config");
+        fs::create_dir_all(&real_dir).unwrap();
+        fs::create_dir_all(&link_dir).unwrap();
+        let real = real_dir.join("config.toml");
+        let link = link_dir.join("config.toml");
+        fs::write(&real, "").unwrap();
+        std::os::unix::fs::symlink(&real, &link).unwrap();
+
+        let watcher = ConfigWatcher::new(&link).unwrap();
+        fs::write(&real, "[general]\nfps = 30\n").unwrap();
+        let deadline = Instant::now() + Duration::from_secs(3);
+        let mut changed = false;
+        while !changed && Instant::now() < deadline {
+            changed = watcher.poll_changed();
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let _ = fs::remove_dir_all(&root);
+        assert!(changed, "editing the symlink target must trigger a reload");
     }
 
     #[test]

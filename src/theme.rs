@@ -235,8 +235,11 @@ fn extract_hex_colors(text: &str) -> Vec<Rgb> {
     let mut i = 0usize;
     while i + 7 <= bytes.len() {
         if bytes[i] == b'#' {
-            let candidate = &text[i + 1..i + 7];
-            if candidate.bytes().all(|b| b.is_ascii_hexdigit()) {
+            // Work on bytes: slicing `text` here could split a multi-byte UTF-8 char.
+            let candidate = &bytes[i + 1..i + 7];
+            if candidate.iter().all(u8::is_ascii_hexdigit) {
+                // All-ASCII hex digits, so this is always valid UTF-8.
+                let candidate = std::str::from_utf8(candidate).unwrap_or_default();
                 if let Some(rgb) = Rgb::from_hex(candidate) {
                     colors.push(rgb);
                 }
@@ -445,5 +448,13 @@ mod tests {
     fn palette_extraction_sorted() {
         let colors = extract_hex_colors("a=#000000\nb=#ffffff\nc=#ff0000\n");
         assert_eq!(colors.len(), 3);
+    }
+
+    #[test]
+    fn palette_extraction_survives_non_ascii() {
+        // A '#' followed by multi-byte UTF-8 (e.g. a wallpaper path in colors.json)
+        // must not panic on a char boundary.
+        let colors = extract_hex_colors("\"wallpaper\": \"/home/u/#ab壁紙.png\",\n\"c\": \"#7aa2f7\"\n#ab");
+        assert_eq!(colors, vec![Rgb::new(0x7a, 0xa2, 0xf7)]);
     }
 }

@@ -712,7 +712,7 @@ fn draw_help(screen: &mut ScreenBuffer, theme: &Theme) {
     if screen.width < 24 || screen.height < 6 {
         return;
     }
-    let entries: [(&str, &str); 9] = [
+    let entries: [(&str, &str); 10] = [
         ("m / Tab", "switch visual mode"),
         ("Shift+Tab", "switch visual mode backward"),
         ("t / T", "cycle theme forward / backward"),
@@ -721,6 +721,7 @@ fn draw_help(screen: &mut ScreenBuffer, theme: &Theme) {
         ("p", "pause / freeze frame"),
         ("h", "toggle HUD"),
         ("r", "reload config file"),
+        ("? / F1", "toggle this help"),
         ("q / Esc", "quit"),
     ];
     let title = " Sawari - controls ";
