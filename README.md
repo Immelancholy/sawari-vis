@@ -35,6 +35,14 @@ PipeWire monitor sources, or reads raw PCM from a FIFO / stdin.
 
 ## Build & Install
 
+On Arch Linux, install [`sawari-git`](https://aur.archlinux.org/packages/sawari-git) from the AUR:
+
+```sh
+paru -S sawari-git   # or: yay -S sawari-git
+```
+
+From source:
+
 ```sh
 cargo build --release
 install -Dm755 target/release/sawari ~/.local/bin/sawari

@@ -300,13 +300,13 @@ fn query_source_description(
 }
 
 /// Resolve the configured source name to a concrete PulseAudio/PipeWire source.
-fn resolve_source(mut mainloop: &mut Mainloop, context: &PulseContext, preferred: &str) -> Result<String> {
+fn resolve_source(mainloop: &mut Mainloop, context: &PulseContext, preferred: &str) -> Result<String> {
     if !preferred.eq_ignore_ascii_case("auto") {
         return Ok(preferred.to_string());
     }
-    let info = query_server_info(&mut mainloop, context)?;
+    let info = query_server_info(mainloop, context)?;
     if let Some(sink) = info.default_sink.as_deref() {
-        if let Some(monitor) = query_sink_monitor(&mut mainloop, context, sink) {
+        if let Some(monitor) = query_sink_monitor(mainloop, context, sink) {
             return Ok(monitor);
         }
         // Sink existed but monitor lookup failed: try conventional monitor naming.
@@ -464,7 +464,7 @@ fn start_pulse(cfg: &AudioConfig, notice: Option<String>) -> Result<AudioCapture
             // Explicit teardown order: stream must go before context, context before mainloop.
             let _ = stream.disconnect();
             drop(stream);
-            let _ = context.disconnect();
+            context.disconnect();
             drop(context);
             drop(mainloop);
         })

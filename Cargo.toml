@@ -4,7 +4,7 @@ version = "1.0.0"
 edition = "2021"
 description = "Sawari (サワリ) — a high-performance, ultra-customizable terminal audio visualizer"
 license = "MIT"
-repository = "https://example.invalid/sawari"
+repository = "https://github.com/MortalSyndrome/sawari-vis"
 rust-version = "1.80"
 
 [[bin]]
