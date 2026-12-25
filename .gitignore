@@ -1,8 +1,17 @@
 # Rust build artifacts
 /target/
+*/target
 
 # Editor / OS junk
 *.swp
 *.swo
 *~
 .DS_Store
+
+# Nix
+/result
+*/result
+/.pre-commit-config.yaml
+
+# Direnv
+/.direnv
